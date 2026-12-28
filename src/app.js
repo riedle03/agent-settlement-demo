@@ -345,7 +345,7 @@ class Hwp{
 
 /* ==================== 장면 ==================== */
 function sIntro(tl){
-  const n=el('<section class="intro"><div><p>연말 업무 정리, 결산보고서<br>작성하기 힘드시죠?</p><p>별거 아닌데<br>은근히 시간은 소요되고</p><p>보다 간편하게<br>할 수 있는 방법은 없을까요?</p></div><footer>서울공업고등학교 교원 연수<br>미림마이스터고등학교 이대형</footer></section>');
+  const n=el('<section class="intro"><div><p>연말 업무 정리, 결산보고서<br>작성하기 힘드시죠?</p><p>별거 아닌데<br>은근히 시간은 소요되고</p><p>보다 간편하게<br>할 수 있는 방법은 없을까요?</p></div></section>');
   scene.append(n);tl.wait(500);
   $$('p',n).forEach((p,i,a)=>tl.do(()=>{if(i)a[i-1].classList.remove('now');p.classList.add('in','now');}).wait(i<2?2500:900));
 }
