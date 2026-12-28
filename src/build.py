@@ -1,8 +1,11 @@
 """사진, 데이터, 요청문을 합쳐 ../index.html 한 파일로 묶는다.  실행: python build.py"""
 import base64
+import io
 import json
 import re
 from pathlib import Path
+
+from fontTools import subset                  # pip install fonttools brotli
 
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent.parent                      # 연수 작업 폴더
@@ -21,12 +24,27 @@ files = [r["file"] for r in data["receipts"]]
 assert len(files) == 16 and set(files) == set(photos) == set(boxes), "거래와 사진이 맞지 않습니다."
 images = {f: base64.b64encode(photos[f].read_bytes()).decode() for f in files}
 
+
+def font(path, text):
+    """페이퍼로지에서 화면에 나오는 글자만 남긴다."""
+    opt = subset.Options(flavor="woff2", name_IDs=["*"], notdef_outline=True)
+    f = subset.load_font(str(path), opt)
+    s = subset.Subsetter(opt)
+    s.populate(text=text)
+    s.subset(f)
+    buf = io.BytesIO()
+    subset.save_font(f, buf, opt)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
 dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 html = (SRC / "template.html").read_text(encoding="utf-8")
+css, js = ((SRC / f).read_text(encoding="utf-8") for f in ("style.css", "app.js"))
+used = "".join(sorted(set(html + js + dump(data) + dump(prompts)) | set(map(chr, range(32, 127)))))
 for key, val in {
-    "CSS": (SRC / "style.css").read_text(encoding="utf-8"),
+    "CSS": css, "FONT400": font(SRC / "fonts/Paperlogy-Regular.woff2", used), "FONT700": font(SRC / "fonts/Paperlogy-Bold.woff2", used),
     "DATA": dump(data), "BOX": dump(boxes), "PROMPTS": dump(prompts), "IMG": dump(images),
-    "JS": (SRC / "app.js").read_text(encoding="utf-8"),
+    "JS": js,
 }.items():
     mark = "/*{{" + key + "}}*/"
     assert html.count(mark) == 1, key
@@ -34,4 +52,4 @@ for key, val in {
 
 out = SRC.parent / "index.html"
 out.write_text(html, encoding="utf-8", newline="\n")
-print(f"{out.name} {out.stat().st_size / 1048576:.2f}MB, 요청문 {len(prompts)}개, 사진 {len(images)}장")
+print(f"{out.name} {out.stat().st_size / 1048576:.2f}MB, 요청문 {len(prompts)}개, 사진 {len(images)}장, 글자 {len(used)}자")

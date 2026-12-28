@@ -349,6 +349,17 @@ function sIntro(tl){
   scene.append(n);tl.wait(500);
   $$('p',n).forEach((p,i,a)=>tl.do(()=>{if(i)a[i-1].classList.remove('now');p.classList.add('in','now');}).wait(i<2?2500:900));
 }
+/* 에이전트 업무 흐름 4단계. 도입부에서 소개하고, 단계가 바뀔 때마다 제목으로 다시 보여 준다. */
+const STAGES=[['설치하기','데스크톱 앱을 내려받아 설치합니다.'],['모으기','필요한 자료만 한 폴더에 모으고, 그 폴더만 열어 줍니다.'],['맡기기','기준과 결과물의 형식, 하지 말아야 할 일까지 알려 줍니다.'],['확인하기','결과를 원본과 대조하고, 부족하면 다시 맡깁니다.']];
+function sFlow(tl){
+  const n=el(`<section class="intro flow"><div><h1>에이전트 업무 흐름 4단계</h1><ol>${STAGES.map(([t,d],i)=>`<li><i>${i+1}</i><b>${t}</b><span>${d}</span></li>`).join('')}</ol></div></section>`);
+  scene.append(n);tl.wait(700);
+  $$('li',n).forEach(l=>tl.do(()=>l.classList.add('in')).wait(1100));
+}
+function title(tl,g){
+  const[t,d]=STAGES[g-1],n=el(`<section class="title"><h1><i>${g}</i>단계 ${t}</h1><p>${d}</p></section>`);
+  scene.append(n);tl.wait(2800).do(()=>n.classList.add('out')).wait(300).do(()=>n.remove());tl.lead=tl.c;
+}
 function sInstall(tl){
   const D=desk(DESK),P=agent({folder:'업무 폴더'});let d,s;
   P.me('이 폴더의 자료로 할 일을 정리해 줘.',true);P.line('읽음','회의록 12월.hwpx');P.line('읽음','동아리 명단.xlsx');P.say('세 가지 할 일이 있습니다.');P.tabs(['업무 폴더']);
@@ -484,7 +495,7 @@ function sHwp(tl){
 }
 function sCheck(tl){
   const A=agent(),P=pagesOf('before'),s=sums('before');let l;scene.append(A.el);A.say(`${P.length}쪽을 모두 작성했습니다.`);A.tabs(['번호별 대조']);
-  const v=A.view(`<div class="ck"><div><h4>영수증 사진</h4><div class="cp"></div></div><div><h4>엑셀 증빙대장</h4><table data-hit><thead><tr><th style="width:50px">번호</th><th style="width:72px">거래번호</th><th>금액(원)</th><th style="width:56px">대조</th></tr></thead><tbody>${P.map(d=>`<tr><td>${pad(d.no)}</td><td>${d.r.ref}</td><td>${won(d.r.amount)}</td><td></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">합계</td><td>${won(s.sum)}</td><td></td></tr></tfoot></table></div><div><h4>한글 증빙자료</h4><div class="mini"></div></div></div>`);
+  const v=A.view(`<div class="ck"><div><h4>영수증 사진</h4><div class="cp"></div></div><div><h4>엑셀 증빙대장</h4><table data-hit><thead><tr><th style="width:44px">번호</th><th style="width:72px">거래번호</th><th>금액(원)</th><th style="width:48px">대조</th></tr></thead><tbody>${P.map(d=>`<tr><td>${pad(d.no)}</td><td>${d.r.ref}</td><td>${won(d.r.amount)}</td><td></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">합계</td><td>${won(s.sum)}</td><td></td></tr></tfoot></table></div><div><h4>한글 증빙자료</h4><div class="mini"></div></div></div>`);
   const tr=$$('tbody tr',v),show=(i,m)=>{
     const d=P[i],p=fullPage(d);$('.cp',v).innerHTML=photo(d.r,m?['when','total']:[]);$('.mini',v).replaceChildren(p);
     if(m)[pf(p,'no'),pf(p,'amount'),pf(p,'ref')].forEach(n=>n.classList.add('mk'));
@@ -577,25 +588,28 @@ function sCmpH(tl,no){
 
 /* ==================== 진행 ==================== */
 const STEPS=[
-  {k:'intro',n:0,t:'시작',run:sIntro},{k:'install',n:1,t:'설치',run:sInstall},{k:'gather',n:2,t:'자료 모으기',run:sGather},{k:'connect',n:3,t:'폴더 연결',run:sConnect},
-  {k:'read',n:4,t:'영수증 읽기',run:sRead,chain:true},{k:'ask',n:5,t:'확인할 사진',run:sAsk,choice:true},{k:'rest',n:5,t:'확인할 사진',s:'나머지 3장',run:sRest},
-  {k:'excel',n:6,t:'파일 작성',s:'엑셀',run:sExcel},{k:'hwp',n:6,t:'파일 작성',s:'한글',run:sHwp},{k:'check',n:7,t:'대조',run:sCheck},
-  {k:'late',n:8,t:'추가 영수증',s:'한 장 더',run:sLate},{k:'cmpx',n:8,t:'추가 영수증',s:'엑셀 전후',run:sCmpX},{k:'cmph',n:8,t:'추가 영수증',s:'한글 전후',run:sCmpH}];
+  {k:'intro',g:0,t:'시작',run:sIntro},{k:'flow',g:0,t:'4단계 소개',run:sFlow},
+  {k:'install',g:1,t:'앱 설치',run:sInstall},{k:'gather',g:2,t:'자료 모으기',run:sGather},{k:'connect',g:2,t:'폴더 연결',run:sConnect},
+  {k:'read',g:3,t:'영수증 읽기',run:sRead,chain:true},{k:'ask',g:3,t:'확인할 사진',run:sAsk,choice:true},{k:'rest',g:3,t:'확인할 사진',s:'나머지 3장',run:sRest},
+  {k:'excel',g:3,t:'파일 작성',s:'엑셀',run:sExcel},{k:'hwp',g:3,t:'파일 작성',s:'한글',run:sHwp},{k:'check',g:4,t:'대조',run:sCheck},
+  {k:'late',g:4,t:'추가 영수증',s:'한 장 더',run:sLate},{k:'cmpx',g:4,t:'추가 영수증',s:'엑셀 전후',run:sCmpX},{k:'cmph',g:4,t:'추가 영수증',s:'한글 전후',run:sCmpH}];
+const opens=i=>i>0&&STEPS[i].g!==STEPS[i-1].g,nameOf=s=>s.t+(s.s?` (${s.s})`:'');
 let idx=0,playing=false,T=null,speed=1,born=0;
 const nextB=$('#btn-next'),prevB=$('#btn-prev'),listB=$('#btn-list');
 const jump=()=>{stage.classList.add('instant');T.run(Infinity);playing=false;stage.classList.remove('instant');document.getAnimations().forEach(a=>a.finish());};
 function paintBar(){
-  const s=STEPS[idx];$('#where').textContent=s.n?`${s.n}/8 ${s.t}${s.s?` (${s.s})`:''}`:'';
+  const s=STEPS[idx];$('#where').innerHTML=s.g?`<b>${s.g}단계 ${STAGES[s.g-1][0]}</b>${nameOf(s)}`:'';
   nextB.textContent=playing?'건너뛰기':'다음';nextB.classList.toggle('busy',playing);nextB.disabled=!playing&&idx===STEPS.length-1;prevB.disabled=idx===0;
-  try{sessionStorage.setItem('pos',JSON.stringify([idx,playing]));}catch{}
+  try{sessionStorage.setItem('pos',JSON.stringify([s.k,playing]));}catch{}
 }
 function start(i,mode='play',opt){
   idx=i;mouse.hide();scene.replaceChildren();extra.replaceChildren();extra.onclick=null;LIVE=[];$$('.ring',stage).forEach(n=>n.remove());showList(false);
-  T=new TL();playing=true;born=performance.now();STEPS[i].run(T,opt);T.seal();
+  T=new TL();playing=true;born=performance.now();if(opens(i))title(T,STEPS[i].g);STEPS[i].run(T,opt);T.seal();
   if(mode==='end')jump();
   paintBar();
 }
 function skip(){
+  if(T.lead>T.t){T.run(T.lead-T.t);born=performance.now();return;}   // 제목만 넘기고 장면은 처음부터 보여 준다
   jump();
   if(STEPS[idx].chain)start(idx+1,'end');else paintBar();
 }
@@ -614,7 +628,7 @@ function loop(now){
 }
 function showList(on){
   listBox.hidden=!on;if(!on)return;
-  listBox.innerHTML=STEPS.map((s,i)=>i?`<button role="menuitem" data-i="${i}"${i===idx?' class="now"':''}><span>${STEPS[i-1].n===s.n?'':s.n}</span>${s.t}${s.s?` (${s.s})`:''}</button>`:'').join('')+'<button role="menuitem" class="again" data-i="0">처음부터 다시 하기</button>';
+  listBox.innerHTML=STEPS.map((s,i)=>i?`<button role="menuitem" data-i="${i}"${i===idx?' class="now"':''}><span>${opens(i)?`${s.g} ${STAGES[s.g-1][0]}`:i===1?'도입':''}</span>${nameOf(s)}</button>`:'').join('')+'<button role="menuitem" class="again" data-i="0">처음부터 다시 하기</button>';
 }
 listBox.onclick=e=>{const b=e.target.closest('button');if(b)start(+b.dataset.i);};
 nextB.onclick=next;prevB.onclick=prev;listB.onclick=()=>showList(listBox.hidden);
@@ -637,6 +651,6 @@ addEventListener('keydown',e=>{
 });
 fit();
 let pos=null;try{pos=JSON.parse(sessionStorage.getItem('pos'));}catch{}
-if(pos&&STEPS[pos[0]])start(pos[0],pos[1]?'play':'end');else start(0);
+const saved=pos?STEPS.findIndex(s=>s.k===pos[0]):-1;if(saved>=0)start(saved,pos[1]?'play':'end');else start(0);
 requestAnimationFrame(loop);
-window.demo={STEPS,start,next,prev,answer,finish:()=>jump(),peek(i,ms){start(i);playing=false;T.run(ms);document.getAnimations().forEach(a=>a.finish());},set speed(v){speed=v;},get idx(){return idx;},get playing(){return playing;},get len(){return T.len;}};
+window.demo={STEPS,start,next,prev,answer,finish:()=>jump(),peek(i,ms){start(i);playing=false;T.run(ms);document.getAnimations().forEach(a=>a.finish());},set speed(v){speed=v;},get idx(){return idx;},get playing(){return playing;},get len(){return T.len;},get lead(){return T.lead||0;},get t(){return T.t;}};
