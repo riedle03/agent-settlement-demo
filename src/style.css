@@ -139,7 +139,7 @@ table{border-collapse:collapse}
 .log{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:16px 22px 6px}
 .log::-webkit-scrollbar{display:none}
 .say{font-size:17px;line-height:1.68;margin:0 0 12px}
-.ln{display:flex;gap:12px;font-size:15px;line-height:1.95;color:#595959}
+.ln{display:flex;gap:12px;font-size:15px;line-height:1.95;color:#474747}
 .ln b{width:52px;flex:none;font-weight:400}
 .ln span{min-width:0}
 .ln.on{color:#111}
@@ -214,16 +214,19 @@ table{border-collapse:collapse}
 .ck{display:grid;grid-template-columns:222px minmax(0,1fr) 360px;gap:16px}
 .ck h4{font-size:16px;margin-bottom:8px}
 .ck .ph{width:222px}
+.ck .bx,.three .bx{border:0;outline:2px solid #e0231c;outline-offset:2px}
 .ck table{width:100%;font-size:15.5px;table-layout:fixed}
 .ck th{background:var(--navy);color:#fff;font-size:14.5px;padding:5px 4px;white-space:nowrap}
 .ck td{height:33px;border:1px solid #dfe3e6;padding:0 7px;text-align:center;white-space:nowrap}
-.ck td:nth-child(3){text-align:right}
+.ck td:nth-child(3),.ck tfoot td:nth-child(2){text-align:right}
 .ck tbody tr{cursor:pointer}
 .ck tbody tr.on td{background:#ffe74a}
 .ck tfoot td{font-weight:700;background:#e4eef4}
+.ck tfoot td:last-child{text-align:center}
 .ck .mini{width:360px;height:484px;position:relative;overflow:hidden;border:1px solid #9aa3aa}
-.ck .mini .pg{transform:scale(.72);box-shadow:none}
+.ck .mini .pg{transform:translate(-20px,-6px) scale(.8);box-shadow:none}
 .ck .pg .mk{outline:3px solid #e0231c;outline-offset:-2px}
+.ck .pg dd.mk{margin-left:-7px;padding-left:7px}
 .ck .pg h3 .mk{outline-offset:1px}
 
 /* 엑셀 */
@@ -280,6 +283,7 @@ table{border-collapse:collapse}
 .hr div{position:absolute;top:0;height:18px;background:#fff}
 .hr i{position:absolute;top:1px;transform:translateX(-50%)}
 .hb{flex:1;display:flex;min-height:0}
+.hw.far .hr div,.hw.far .vr i{visibility:hidden}
 .vr{width:18px;background:#f0f0f0;font-size:10.5px;color:#555;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:34px 0 8px;flex:none;overflow:hidden}
 .area{flex:1;position:relative;overflow:hidden;background:#d9dadb;min-width:0}
 .sbv{width:16px;background:#eee;position:relative;flex:none}

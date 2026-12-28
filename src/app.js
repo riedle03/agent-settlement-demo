@@ -323,6 +323,7 @@ class Hwp{
   }
   title(f,saved){$('.t',this.el).textContent=`${f} - 한글`;const b=$('.dt b',this.el);b.textContent=f;b.classList.toggle('un',!saved);}
   add(p){this.pages.push(p);this.area.append(p);this.layout();return p;}
+  fill(ps){this.pages.push(...ps);this.area.append(...ps);this.layout();}
   now(){return Math.round(this.scroll/this.step)+1;}
   page(n){this.to((clamp(n,1,this.pages.length)-1)*this.step);}
   to(y){this.scroll=y;this.layout();}
@@ -335,7 +336,7 @@ class Hwp{
       const x=lerp(x0,gx+i%c*(gw+g),z),y=lerp(8+i*step-this.scroll,16+Math.floor(i/c)*(gw*1.414+g),z),s=lerp(k,gk,z);
       p.style.transform=`translate(${x}px,${y}px) scale(${s})`;p.style.visibility=y>H||y+707*s<0?'hidden':'';
     });
-    const r=$('.hr div',this.el);r.style.left=18+lerp(x0,gx,z)+'px';r.style.width=lerp(500*k,gw,z)+'px';r.style.fontSize=z>.5?'0':'';
+    const r=$('.hr div',this.el);r.style.left=18+lerp(x0,gx,z)+'px';r.style.width=lerp(500*k,gw,z)+'px';this.el.classList.toggle('far',z>.3);
     $('.pn',this.el).textContent=`${z>.5?1:this.now()}/${n}쪽`;
     $('.z span',this.el).textContent=Math.round(lerp(100,gk/k*100,z))+'%';$('.z u',this.el).style.setProperty('--z',lerp(.6,.25,z));
     const th=Math.max(26,(H-60)/n),b=$('.sbv i',this.el);b.style.height=(n>1&&z<.5?th:H-60)+'px';b.style.top=8+(n>1&&z<.5?this.scroll/((n-1)*step)*(H-60-th):0)+'px';
@@ -436,13 +437,13 @@ function answer(v){
   const A=askA,tl=T=new TL();$('.q',A.el).remove();A.askBox.hidden=false;A.busy(true);
   tl.do(()=>A.me(v,false)).wait(400);talk(tl,A,'계획서에는 이렇게 적혀 있습니다.',150);
   if(v==='반영'){
-    tl.do(()=>A.quote(RULE.same,'운영계획서 3. 지출 증빙과 정산 기준')).wait(700);
+    tl.do(()=>A.quote(RULE.same,'운영계획서 03 지출 증빙과 정산 기준')).wait(700);
     talk(tl,A,`두 장을 모두 반영하면 같은 ${won(DUP.amount)}원이 두 번 들어갑니다. 다시 골라 주세요.`,200);
   }else{
-    tl.do(()=>A.quote(RULE.out,'운영계획서 3. 지출 증빙과 정산 기준')).wait(700);
+    tl.do(()=>A.quote(RULE.out,'운영계획서 03 지출 증빙과 정산 기준')).wait(700);
     talk(tl,A,'거래번호와 금액이 모두 읽혀서 더 확인할 것이 없습니다. 다시 골라 주세요.',200);
   }
-  tl.do(()=>{A.busy(false);question(A);}).seal();playing=true;paintBar();
+  tl.do(()=>{A.busy(false);question(A);}).seal();playing=true;born=performance.now();paintBar();
 }
 function sRest(tl){
   const A=agent(),rest=HOLD.slice(1),s=sums('before');scene.append(A.el);A.busy(true);A.me('제외',false);
@@ -460,8 +461,8 @@ function sExcel(tl){
   A.say(`확인해 주신 대로 ${s.out}장은 제외, ${s.hold}장은 보류로 두었습니다.`);
   tl.wait(500);ask(tl,A,2);talk(tl,A,'양식을 복사해 날짜순으로 적겠습니다.');
   tl.do(()=>{A.line('복사',XF.blank);x.title(XF.before);}).wait(400).do(()=>{l=A.line('작성 중','',true);});
-  L.forEach((e,i)=>{tl.do(()=>l.set('작성 중',`증빙대장 ${i+1}행 (${i+1}/${L.length})`,true));x.typeRow(tl,i,e,[1900,1100,560,420][i]||(e.no?230:480)).wait(i<2?160:40);});
-  tl.do(()=>l.set('작성',`증빙대장 ${L.length}행 (${L.length}/${L.length})`)).wait(1100)
+  L.forEach((e,i)=>{tl.do(()=>l.set('작성 중',`증빙대장 ${i+1}번째 줄 (${i+1}/${L.length})`,true));x.typeRow(tl,i,e,[1900,1100,560,420][i]||(e.no?230:480)).wait(i<2?160:40);});
+  tl.do(()=>l.set('작성',`증빙대장 ${L.length}줄 (${L.length}/${L.length})`)).wait(1100)
     .do(()=>{A.line('확인','정산보고서 시트의 집계 수식');x.stage='before';x.go('sum','D8');}).wait(800);
   ['D9','D10','D11','E11'].forEach(c=>tl.do(()=>{if(x.sheet==='sum')x.select(c);}).wait(480));
   tl.do(()=>A.line('저장','결과/'+XF.before)).wait(250);talk(tl,A,`엑셀을 저장했습니다. ${result('before')}입니다.`,100);tl.do(()=>A.busy(false));
@@ -483,7 +484,7 @@ function sHwp(tl){
 }
 function sCheck(tl){
   const A=agent(),P=pagesOf('before'),s=sums('before');let l;scene.append(A.el);A.say(`${P.length}쪽을 모두 작성했습니다.`);A.tabs(['번호별 대조']);
-  const v=A.view(`<div class="ck"><div><h4>영수증 사진</h4><div class="cp"></div></div><div><h4>엑셀 증빙대장</h4><table data-hit><thead><tr><th style="width:52px">번호</th><th>거래번호</th><th>금액(원)</th><th style="width:58px">대조</th></tr></thead><tbody>${P.map(d=>`<tr><td>${pad(d.no)}</td><td>${d.r.ref}</td><td>${won(d.r.amount)}</td><td></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">합계</td><td>${won(s.sum)}</td><td></td></tr></tfoot></table></div><div><h4>한글 증빙자료</h4><div class="mini"></div></div></div>`);
+  const v=A.view(`<div class="ck"><div><h4>영수증 사진</h4><div class="cp"></div></div><div><h4>엑셀 증빙대장</h4><table data-hit><thead><tr><th style="width:50px">번호</th><th style="width:72px">거래번호</th><th>금액(원)</th><th style="width:56px">대조</th></tr></thead><tbody>${P.map(d=>`<tr><td>${pad(d.no)}</td><td>${d.r.ref}</td><td>${won(d.r.amount)}</td><td></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">합계</td><td>${won(s.sum)}</td><td></td></tr></tfoot></table></div><div><h4>한글 증빙자료</h4><div class="mini"></div></div></div>`);
   const tr=$$('tbody tr',v),show=(i,m)=>{
     const d=P[i],p=fullPage(d);$('.cp',v).innerHTML=photo(d.r,m?['when','total']:[]);$('.mini',v).replaceChildren(p);
     if(m)[pf(p,'no'),pf(p,'amount'),pf(p,'ref')].forEach(n=>n.classList.add('mk'));
@@ -496,7 +497,7 @@ function sCheck(tl){
   P.forEach((d,i)=>tl.do(()=>{l.set('대조 중',`증빙 ${pad(d.no)} (${d.no}/${P.length})`,true);show(i,true);}).wait([1500,900,650][i]||330).do(()=>{tr[i].lastChild.textContent='일치';}).wait([500,250][i]||110));
   tl.do(()=>{l.set('대조',`증빙 01~${P.length} (${P.length}/${P.length})`);$('tfoot td:last-child',v).textContent='일치';A.put('<div style="height:8px"></div>');});
   talk(tl,A,`반영한 ${P.length}건은 번호, 거래번호, 금액, 사진이 모두 맞습니다. 누락은 없습니다.`);
-  talk(tl,A,`중복 사진은 한 번만 반영했습니다. ${BLUR.file}은 금액을 읽을 수 없어 확인하지 못했습니다.`);
+  talk(tl,A,`중복 사진은 한 번만 반영했습니다. ${BLUR.file}는 금액을 읽을 수 없어 확인하지 못했습니다.`);
   talk(tl,A,`집행액은 ${won(s.sum)}원, 잔액은 ${won(s.bal)}원입니다. 파일은 수정하지 않았습니다.`,100);tl.do(()=>A.busy(false));
 }
 function sLate(tl){
@@ -518,7 +519,7 @@ function sLate(tl){
   const say=(q,g=200)=>{const w=q.split(' ');let p;tl.go(clamp(w.length*55,250,1000),(k,first)=>{if(first)p=A.say('');p.textContent=w.slice(0,Math.max(1,Math.round(k*w.length))).join(' ');A.down();}).wait(g);};
   say(`새 거래입니다. 증빙 ${b0.ok}번으로 반영하겠습니다.`,500);
   tl.do(()=>{
-    x=new Excel({stage:'before'});x.title(XF.final);x.hl=true;$('.view',A.el).remove();box0=split(A.el,x.el);scene.replaceChildren(box0);A.line('복사',XF.before);l=A.line('작성 중',`증빙대장 ${b0.ok+5}행`,true);x.select('B17');A.down();
+    x=new Excel({stage:'before'});x.title(XF.final);x.hl=true;$('.view',A.el).remove();box0=split(A.el,x.el);scene.replaceChildren(box0);A.line('복사',XF.before);l=A.line('작성 중',`증빙대장 ${b0.ok}번째 줄`,true);x.select('B17');A.down();
   }).wait(700).do(()=>{x.rows.splice(OK.length,0,undefined);for(let i=0;i<16;i++)x.paint(i);}).wait(350);
   tl.go(1500,p=>{
     const e={no:b0.ok,r:LATE,v:'반영',why:''},c=cellsOf(e),i=OK.length,ks=x.cols.filter(k=>c[k]);
@@ -526,8 +527,8 @@ function sLate(tl){
     if(x.sheet!=='led')return;
     let n=Math.round(p*ks.reduce((q,k)=>q+c[k].length,0));
     for(const k of ks){const m=clamp(n,0,c[k].length);n-=c[k].length;if(m)x.c[k+(i+6)].textContent=c[k].slice(0,m);if(n<=0){x.select(k+(i+6),c[k].slice(0,m));break;}}
-  }).wait(900).do(()=>{l.set('작성',`증빙대장 ${b0.ok+5}행`);x.go('sum','D11');}).wait(700).do(()=>{x.stage='final';x.go('sum','D11');A.line('저장','최종/'+XF.final);}).wait(1500)
-    .do(()=>{h=new Hwp({file:HF.final});x.el.replaceWith(h.el);h.title(HF.final,false);pagesOf('final').slice(0,-1).forEach(d=>h.add(fullPage(d)));h.page(OK.length);A.line('복사',HF.before);l=A.line('작성 중',`증빙 ${b0.ok} (${b0.ok}/${b0.ok}쪽)`,true);}).wait(700);
+  }).wait(900).do(()=>{l.set('작성',`증빙대장 ${b0.ok}번째 줄`);x.go('sum','D11');}).wait(700).do(()=>{x.stage='final';x.go('sum','D11');A.line('저장','최종/'+XF.final);}).wait(1500)
+    .do(()=>{h=new Hwp({file:HF.final});x.el.replaceWith(h.el);h.title(HF.final,false);h.fill(pagesOf('final').slice(0,-1).map(fullPage));h.page(OK.length);A.line('복사',HF.before);l=A.line('작성 중',`증빙 ${b0.ok} (${b0.ok}/${b0.ok}쪽)`,true);}).wait(700);
   let p,y;const d=pagesOf('final').pop();
   tl.do(()=>{p=h.add(newPage());y=h.scroll;}).go(420,q=>h.to(lerp(y,(h.pages.length-1)*h.step,q)),ease).go(1300,q=>typeText(p,d,q)).wait(150).do(()=>putPhoto(p,d)).wait(400).do(()=>putTail(p,d)).wait(400)
     .do(()=>{l.set('작성',`증빙 ${b0.ok} (${b0.ok}/${b0.ok}쪽)`);A.line('저장','최종/'+HF.final);h.title(HF.final,true);}).wait(300);
@@ -567,7 +568,7 @@ function sCmpH(tl,no){
   const make=(k,hl)=>{
     LIVE=[];W=PAIR[k].slice(0,2).map(st=>{const h=new Hwp({file:HF[st],max:true});h.el.classList.toggle('hl',hl&&st==='final');h.st=st;return h;});
     d.replaceChildren(...W.map(h=>h.el));if(/m\d/.test(d.className))$$('[data-act=max]',d).forEach(n=>{n.innerHTML=I.res;});
-    W.forEach(h=>(h.st==='blank'?[newPage()]:pagesOf(h.st).map(fullPage)).forEach(p=>h.add(p)));
+    W.forEach(h=>h.fill(h.st==='blank'?[newPage()]:pagesOf(h.st).map(fullPage)));
   };
   const last=()=>W.forEach(h=>h.page(no||h.pages.length));
   make('final',false);pairBar('final',k=>{make(k,true);if(k==='final')last();});pairMax(d,()=>W.forEach(h=>h.layout()));
@@ -580,7 +581,7 @@ const STEPS=[
   {k:'read',n:4,t:'영수증 읽기',run:sRead,chain:true},{k:'ask',n:5,t:'확인할 사진',run:sAsk,choice:true},{k:'rest',n:5,t:'확인할 사진',s:'나머지 3장',run:sRest},
   {k:'excel',n:6,t:'파일 작성',s:'엑셀',run:sExcel},{k:'hwp',n:6,t:'파일 작성',s:'한글',run:sHwp},{k:'check',n:7,t:'대조',run:sCheck},
   {k:'late',n:8,t:'추가 영수증',s:'한 장 더',run:sLate},{k:'cmpx',n:8,t:'추가 영수증',s:'엑셀 전후',run:sCmpX},{k:'cmph',n:8,t:'추가 영수증',s:'한글 전후',run:sCmpH}];
-let idx=0,playing=false,T=null,speed=1;
+let idx=0,playing=false,T=null,speed=1,born=0;
 const nextB=$('#btn-next'),prevB=$('#btn-prev'),listB=$('#btn-list');
 const jump=()=>{stage.classList.add('instant');T.run(Infinity);playing=false;stage.classList.remove('instant');document.getAnimations().forEach(a=>a.finish());};
 function paintBar(){
@@ -590,7 +591,7 @@ function paintBar(){
 }
 function start(i,mode='play',opt){
   idx=i;mouse.hide();scene.replaceChildren();extra.replaceChildren();extra.onclick=null;LIVE=[];$$('.ring',stage).forEach(n=>n.remove());showList(false);
-  T=new TL();playing=true;STEPS[i].run(T,opt);T.seal();
+  T=new TL();playing=true;born=performance.now();STEPS[i].run(T,opt);T.seal();
   if(mode==='end')jump();
   paintBar();
 }
@@ -600,7 +601,7 @@ function skip(){
 }
 function next(){
   if(!listBox.hidden){showList(false);return;}
-  if(playing){skip();return;}
+  if(playing){if(performance.now()-born>500)skip();return;}   // 두 번 눌러도 막 시작한 장면이 지나가지 않는다
   if(STEPS[idx].choice){const q=$('.q');q.classList.add('nudge');setTimeout(()=>q.classList.remove('nudge'),450);return;}
   if(idx<STEPS.length-1)start(idx+1);
 }
@@ -624,6 +625,7 @@ stage.addEventListener('click',e=>{
   if(performance.now()-back<400||String(getSelection()))return;
   next();
 });
+addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});   // 누른 단추가 Space, Enter에 다시 눌리지 않게 한다
 addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key,on=e.target.closest&&e.target.closest('button');
